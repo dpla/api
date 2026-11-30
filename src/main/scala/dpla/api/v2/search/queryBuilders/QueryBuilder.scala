@@ -425,20 +425,20 @@ trait QueryBuilder extends FieldDefinitions with DefaultJsonProtocol {
           // Regular sort
           getElasticSearchSortField(field) match {
             case Some(esField) =>
-              // A dedicated sort field may not exist in an index built before
-              // it was added: unmapped_type makes those docs sort as missing
-              // instead of failing the query.
-              val unmapped =
-                if (hasDedicatedSortField(field)) Seq("unmapped_type" -> "keyword".toJson)
-                else Seq.empty
+              val order = "order" -> params.sortOrder.toJson
+              val fieldSorts: Seq[JsValue] =
+                if (hasDedicatedSortField(field))
+                  // A dedicated sort field may be missing from an index built
+                  // before it was added: unmapped_type keeps the query from
+                  // failing, and the not-analyzed field after it then decides
+                  // the order (and breaks ties once the field exists).
+                  Seq(
+                    JsObject(esField -> JsObject(order, "unmapped_type" -> "keyword".toJson))
+                  ) ++ getElasticSearchNotAnalyzed(field).map(na => JsObject(na -> JsObject(order)))
+                else
+                  Seq(JsObject(esField -> JsObject(order)))
               JsArray(
-                JsObject(
-                  esField -> JsObject(
-                    (Seq("order" -> params.sortOrder.toJson) ++ unmapped): _*
-                  )
-                ),
-                "_score".toJson,
-                "_doc".toJson
+                (fieldSorts ++ Seq("_score".toJson, "_doc".toJson)).toVector
               )
             // No ElasticSearch mapping for this field
             case None => defaultSort

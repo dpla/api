@@ -739,10 +739,18 @@ class QueryBuilderTest extends AnyWordSpec with Matchers
       assert(traversed == expected)
     }
 
-    "sort titles on admin.sortTitle, not title.not_analyzed" in {
+    "sort titles on admin.sortTitle first, then title.not_analyzed as fallback" in {
       val sortArray = readObjectArray(detailQuery, "sort")
-      sortArray.flatMap(obj => readObject(obj, "admin.sortTitle")) should have size 1
-      sortArray.flatMap(obj => readObject(obj, "sourceResource.title.not_analyzed")) shouldBe empty
+      sortArray.size shouldBe 2
+      readObject(sortArray.head, "admin.sortTitle") should not be None
+      val fallback = readObject(sortArray(1), "sourceResource.title.not_analyzed")
+      fallback should not be None
+      readString(fallback.get, "order") shouldBe Some("desc")
+      readString(fallback.get, "unmapped_type") shouldBe None
+    }
+
+    "keep _score and _doc as the last tie-breakers when sorting titles" in {
+      readStringArray(detailQuery, "sort") shouldBe Seq("_score", "_doc")
     }
 
     "set unmapped_type on admin.sortTitle so an older index still works" in {
