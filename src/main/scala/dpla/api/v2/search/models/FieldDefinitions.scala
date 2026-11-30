@@ -1,5 +1,13 @@
 package dpla.api.v2.search.models
 
+/** Index fields that are stored in `_source` for internal use and must never
+  * appear in API responses (e.g. `admin.sortTitle`, written by sparkindexer
+  * for title sorting). Every query that returns `_source` excludes them.
+  */
+object HiddenSourceFields {
+  val fields: Seq[String] = Seq("admin")
+}
+
 trait FieldDefinitions {
 
   protected sealed trait DataFieldType
@@ -27,6 +35,9 @@ trait FieldDefinitions {
    * @param elasticSearchDefault     ElasticSearch field name.
    *                                 Can be either analyzed or not analyzed.
    * @param elasticSearchNotAnalyzed ElasticSearch field name, not analyzed.
+   * @param elasticSearchSort        ElasticSearch field to sort on, when it
+   *                                 isn't elasticSearchNotAnalyzed (which
+   *                                 still drives exact matches and facets).
    */
   case class DataField(
                         name: String,
@@ -35,7 +46,8 @@ trait FieldDefinitions {
                         facetable: Boolean,
                         sortable: Boolean,
                         elasticSearchDefault: String,
-                        elasticSearchNotAnalyzed: Option[String] = None
+                        elasticSearchNotAnalyzed: Option[String] = None,
+                        elasticSearchSort: Option[String] = None
                       )
 
   // Abstract
@@ -66,6 +78,15 @@ trait FieldDefinitions {
 
   def getElasticSearchNotAnalyzed(name: String): Option[String] =
     fields.find(_.name == name).flatMap(_.elasticSearchNotAnalyzed)
+
+  /** Field to sort on: elasticSearchSort if set, else elasticSearchNotAnalyzed. */
+  def getElasticSearchSortField(name: String): Option[String] =
+    fields.find(_.name == name)
+      .flatMap(field => field.elasticSearchSort.orElse(field.elasticSearchNotAnalyzed))
+
+  /** Whether the field sorts on a dedicated elasticSearchSort field. */
+  def hasDedicatedSortField(name: String): Boolean =
+    fields.find(_.name == name).exists(_.elasticSearchSort.nonEmpty)
 
   /**
    * Map data field to ElasticSearch non-analyzed field.

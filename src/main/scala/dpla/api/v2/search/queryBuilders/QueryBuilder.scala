@@ -3,7 +3,7 @@ package dpla.api.v2.search.queryBuilders
 import akka.actor.typed.scaladsl.Behaviors
 import akka.actor.typed.{ActorRef, Behavior}
 import dpla.api.v2.search.SearchProtocol._
-import dpla.api.v2.search.models.FieldDefinitions
+import dpla.api.v2.search.models.{FieldDefinitions, HiddenSourceFields}
 import dpla.api.v2.search.paramValidators._
 import spray.json._
 
@@ -55,7 +55,8 @@ trait QueryBuilder extends FieldDefinitions with DefaultJsonProtocol {
         "id" -> JsObject(
           "order" -> "asc".toJson
         )
-      )
+      ),
+      "_source" -> hiddenSourceExcludes
     ).toJson
 
   def composeRandomQuery(params: RandomParams): JsValue = {
@@ -84,6 +85,7 @@ trait QueryBuilder extends FieldDefinitions with DefaultJsonProtocol {
         "function_score" -> functionScore
       ),
       "size" -> 1.toJson,
+      "_source" -> hiddenSourceExcludes
     ).toJson
   }
 
@@ -421,12 +423,18 @@ trait QueryBuilder extends FieldDefinitions with DefaultJsonProtocol {
           }
         } else {
           // Regular sort
-          getElasticSearchNotAnalyzed(field) match {
+          getElasticSearchSortField(field) match {
             case Some(esField) =>
+              // A dedicated sort field may not exist in an index built before
+              // it was added: unmapped_type makes those docs sort as missing
+              // instead of failing the query.
+              val unmapped =
+                if (hasDedicatedSortField(field)) Seq("unmapped_type" -> "keyword".toJson)
+                else Seq.empty
               JsArray(
                 JsObject(
                   esField -> JsObject(
-                    "order" -> params.sortOrder.toJson
+                    (Seq("order" -> params.sortOrder.toJson) ++ unmapped): _*
                   )
                 ),
                 "_score".toJson,
@@ -448,7 +456,13 @@ trait QueryBuilder extends FieldDefinitions with DefaultJsonProtocol {
   private def fieldRetrieval(fields: Option[Seq[String]]): JsValue = {
     fields match {
       case Some(f) => f.map(getElasticSearchField).toJson
-      case None => Seq("*").toJson
+      case None => JsObject(
+        "includes" -> Seq("*").toJson,
+        "excludes" -> HiddenSourceFields.fields.toJson
+      )
     }
   }
+
+  private val hiddenSourceExcludes: JsObject =
+    JsObject("excludes" -> HiddenSourceFields.fields.toJson)
 }
