@@ -756,7 +756,12 @@ trait DPLAMAPFields extends FieldDefinitions {
       facetable = true,
       sortable = true,
       elasticSearchDefault = "sourceResource.title",
-      elasticSearchNotAnalyzed = Some("sourceResource.title.not_analyzed")
+      elasticSearchNotAnalyzed = Some("sourceResource.title.not_analyzed"),
+      // All titles joined as dp.la displays them, one value per item
+      // (sparkindexer, dpla/ingestion3#806). title.not_analyzed holds each
+      // title separately, so a multi-title item sorts on a different one
+      // for A-Z and Z-A.
+      elasticSearchSort = Some("admin.sortTitle")
     ),
     DataField(
       name = "sourceResource.type",

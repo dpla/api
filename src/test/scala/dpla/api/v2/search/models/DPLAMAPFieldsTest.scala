@@ -47,6 +47,13 @@ class DPLAMAPFieldsTest extends AnyWordSpec with Matchers {
       mapped should contain allElementsOf expected
     }
 
+    "sort titles on admin.sortTitle and other fields on their not-analyzed field" in {
+      tester.getElasticSearchSortField("sourceResource.title") shouldBe Some("admin.sortTitle")
+      tester.hasDedicatedSortField("sourceResource.title") shouldBe true
+      tester.getElasticSearchSortField("dataProvider.name") shouldBe Some("dataProvider.name.not_analyzed")
+      tester.hasDedicatedSortField("dataProvider.name") shouldBe false
+    }
+
     "have exact match for each facetable field" in {
       val exactMatch = tester.fields.filter(_.elasticSearchNotAnalyzed.nonEmpty)
       val facetable = tester.fields.filter(_.facetable)
