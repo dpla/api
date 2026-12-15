@@ -55,6 +55,7 @@ final case class PssPart(
                           dateCreated: Option[String],
                           dateModified: Option[String],
                           disambiguatingDescription: Option[String],
+                          dplaItemId: Option[String],
                           hasPart: Seq[JsValue],
                           isPartOf: Option[JsValue],
                           isRelatedTo: Seq[JsValue],

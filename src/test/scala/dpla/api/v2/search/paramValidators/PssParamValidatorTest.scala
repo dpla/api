@@ -76,4 +76,23 @@ class PssParamValidatorTest extends AnyWordSpec with Matchers
       replyProbe.expectMessageType[InvalidSearchParams]
     }
   }
+
+  "hasPart.dplaItemId validator" should {
+    "accept a DPLA item ID as a search on sets" in {
+      val expected = "4c7e92ad902233f6740d89459d2c4005"
+      val params = Map("hasPart.dplaItemId" -> expected)
+      pssParamValidator ! RawSearchParams(params, replyProbe.ref)
+      val msg = interProbe.expectMessageType[ValidSearchParams]
+      val id = msg.params.fieldQueries
+        .find(_.fieldName == "hasPart.dplaItemId").map(_.value)
+      id should contain(expected)
+    }
+
+    "ask ElasticSearch for hasPart.dplaItemId when one set is fetched" in {
+      val params = Map("id" -> "space-race")
+      pssParamValidator ! RawSearchParams(params, replyProbe.ref)
+      val msg = interProbe.expectMessageType[ValidSearchParams]
+      msg.params.fields.getOrElse(Seq()) should contain("hasPart.dplaItemId")
+    }
+  }
 }
