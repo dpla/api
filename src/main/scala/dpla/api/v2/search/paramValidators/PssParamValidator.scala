@@ -98,6 +98,7 @@ object PssParamValidator extends ParamValidator with PssFields {
     "hasPart.@type",
     "hasPart.author",
     "hasPart.disambiguatingDescription",
+    "hasPart.dplaItemId",
     "hasPart.hasPart",
     "hasPart.mainEntity.@type",
     "hasPart.name",
