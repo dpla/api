@@ -39,6 +39,12 @@ class PssParamValidatorTest extends AnyWordSpec with Matchers
       val msg = interProbe.expectMessageType[ValidSearchParams]
       msg.params.fields should not be empty
     }
+
+    "ask ElasticSearch for authors when listing sets" in {
+      pssParamValidator ! RawSearchParams(Map(), replyProbe.ref)
+      val msg = interProbe.expectMessageType[ValidSearchParams]
+      msg.params.fields.getOrElse(Seq()) should contain("author")
+    }
   }
 
   "id validator" should {
