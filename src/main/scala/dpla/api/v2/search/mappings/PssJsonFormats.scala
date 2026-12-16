@@ -28,7 +28,7 @@ object PssJsonFormats extends JsonFieldReader
         dateCreated = readString(root, "dateCreated"),
         dateModified = readString(root, "dateModified"),
         disambiguatingDescription = readString(root, "disambiguatingDescription"),
-        dplaItemId = readString(root, "dplaItemId"),
+        dplaItemId = readNullableString(root, "dplaItemId"),
         hasPart = readObjectArray(root, "hasPart"),
         isPartOf = readObject(root, "isPartOf"),
         isRelatedTo = readObjectArray(root, "isRelatedTo"),
@@ -41,7 +41,7 @@ object PssJsonFormats extends JsonFieldReader
     }
 
     def write(pssPart: PssPart): JsValue = {
-      filterIfEmpty(JsObject(
+      val fields = filterIfEmpty(JsObject(
         "@context" -> pssPart.`@context`.toJson,
         "@id" -> pssPart.`@id`.toJson,
         "@type" -> pssPart.`@type`.toJson,
@@ -51,7 +51,6 @@ object PssJsonFormats extends JsonFieldReader
         "dateCreated" -> pssPart.dateCreated.toJson,
         "dateModified" -> pssPart.dateModified.toJson,
         "disambiguatingDescription" -> pssPart.disambiguatingDescription.toJson,
-        "dplaItemId" -> pssPart.dplaItemId.toJson,
         "hasPart" -> pssPart.hasPart.toJson,
         "isPartOf" -> pssPart.isPartOf.toJson,
         "isRelatedTo" -> pssPart.isRelatedTo.toJson,
@@ -60,8 +59,18 @@ object PssJsonFormats extends JsonFieldReader
         "repImageUrl" -> pssPart.repImageUrl.toJson,
         "text" -> pssPart.text.toJson,
         "thumbnailUrl" -> pssPart.thumbnailUrl.toJson
-      )).toJson
+      )).fields
+      // Added after filterIfEmpty, which drops nulls: a null dplaItemId means
+      // "no DPLA item" and must reach the client.
+      JsObject(fields ++ pssPart.dplaItemId.map(id => "dplaItemId" -> id.toJson))
     }
+
+    // Absent stays None; null becomes Some(None); a string, Some(Some(value))
+    private def readNullableString(root: JsObject, field: String): Option[Option[String]] =
+      root.fields.get(field).map {
+        case JsNull => None
+        case _ => readString(root, field)
+      }
   }
 
   implicit object PssSetFormat extends RootJsonFormat[PssSet] {

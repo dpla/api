@@ -52,8 +52,8 @@ class SinglePssMappingTest extends AnyWordSpec with Matchers
       readString(source(1), "dplaItemId") should contain(itemId)
     }
 
-    "leave dplaItemId out of a source that has no DPLA item" in {
-      source(2).fields.keySet should not contain "dplaItemId"
+    "keep a null dplaItemId for a source that has no DPLA item" in {
+      source(2).fields.get("dplaItemId") should contain(JsNull)
     }
 
     "leave dplaItemId out of a source that never had one" in {
@@ -64,8 +64,14 @@ class SinglePssMappingTest extends AnyWordSpec with Matchers
   "a single pss source" should {
     "keep its dplaItemId when written on its own" in {
       val part = source(1).convertTo[PssPart]
-      part.dplaItemId should contain(itemId)
+      part.dplaItemId should contain(Some(itemId))
       readString(part.toJson.asJsObject, "dplaItemId") should contain(itemId)
+    }
+
+    "keep a null dplaItemId when written on its own" in {
+      val part = source(2).convertTo[PssPart]
+      part.dplaItemId should contain(None)
+      part.toJson.asJsObject.fields.get("dplaItemId") should contain(JsNull)
     }
   }
 }
