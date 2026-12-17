@@ -9,6 +9,7 @@ class SinglePssMappingTest extends AnyWordSpec with Matchers
   with JsonFieldReader {
 
   private val itemId = "4c7e92ad902233f6740d89459d2c4005"
+  private val heroId = "1c549571e42e1f4202a950a3abea8d22"
   private val sourcesUrl = "https://dp.la/primary-source-sets/sources/"
 
   // One set as ElasticSearch returns it. Its three sources hold the three
@@ -22,6 +23,7 @@ class SinglePssMappingTest extends AnyWordSpec with Matchers
        |      "_source": {
        |        "@id": "https://dp.la/primary-source-sets/sets/space-race",
        |        "name": "Space Race",
+       |        "repImageDplaItemId": "$heroId",
        |        "hasPart": [
        |          {"@id": "${sourcesUrl}1", "disambiguatingDescription": "source",
        |           "name": "With an item", "dplaItemId": "$itemId"},
@@ -58,6 +60,10 @@ class SinglePssMappingTest extends AnyWordSpec with Matchers
 
     "leave dplaItemId out of a source that never had one" in {
       source(3).fields.keySet should not contain "dplaItemId"
+    }
+
+    "map the DPLA item its hero image shows" in {
+      readString(pssSet, "repImageDplaItemId") should contain(heroId)
     }
   }
 

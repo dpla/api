@@ -41,6 +41,7 @@ final case class PssSet(
                          name: Option[String],
                          publisher: Option[JsValue],
                          repImageUrl: Option[String],
+                         repImageDplaItemId: Option[String],
                          thumbnailUrl: Option[String],
                          typicalAgeRange: Option[String]
                  ) extends MappedResponse

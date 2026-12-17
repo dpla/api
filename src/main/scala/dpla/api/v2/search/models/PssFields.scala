@@ -356,6 +356,17 @@ trait PssFields extends FieldDefinitions {
       elasticSearchDefault = "repImageUrl",
       elasticSearchNotAnalyzed = None
     ),
+    // The DPLA item a set's hero image shows: the set-level counterpart of
+    // a source's hasPart.dplaItemId.
+    DataField(
+      name = "repImageDplaItemId",
+      fieldType = TextField,
+      searchable = false,
+      facetable = false,
+      sortable = false,
+      elasticSearchDefault = "repImageDplaItemId",
+      elasticSearchNotAnalyzed = None
+    ),
     DataField(
       name = "thumbnailUrl",
       fieldType = URLField,

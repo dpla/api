@@ -114,6 +114,7 @@ object PssParamValidator extends ParamValidator with PssFields {
     "name",
     "publisher",
     "repImageUrl",
+    "repImageDplaItemId",
     "thumbnailUrl",
     "typicalAgeRange"
   )
