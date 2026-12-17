@@ -107,6 +107,7 @@ object PssJsonFormats extends JsonFieldReader
             name = readString(set, "name"),
             publisher = readObject(set, "publisher"),
             repImageUrl = readString(set, "repImageUrl"),
+            repImageDplaItemId = readString(set, "repImageDplaItemId"),
             thumbnailUrl = readString(set, "thumbnailUrl"),
             typicalAgeRange = readString(set, "typicalAgeRange")
           )
@@ -140,6 +141,7 @@ object PssJsonFormats extends JsonFieldReader
         "name" -> pssSet.name.toJson,
         "publisher" -> pssSet.publisher.toJson,
         "repImageUrl" -> pssSet.repImageUrl.toJson,
+        "repImageDplaItemId" -> pssSet.repImageDplaItemId.toJson,
         "thumbnailUrl" -> pssSet.thumbnailUrl.toJson,
         "typicalAgeRange" -> pssSet.typicalAgeRange.toJson
       ).toJson

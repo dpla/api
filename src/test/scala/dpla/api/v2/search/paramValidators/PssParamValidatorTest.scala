@@ -45,6 +45,13 @@ class PssParamValidatorTest extends AnyWordSpec with Matchers
       val msg = interProbe.expectMessageType[ValidSearchParams]
       msg.params.fields.getOrElse(Seq()) should contain("author")
     }
+
+    "ask ElasticSearch for the hero image's item when fetching one set" in {
+      val params = Map("id" -> "immigration-through-angel-island")
+      pssParamValidator ! RawSearchParams(params, replyProbe.ref)
+      val msg = interProbe.expectMessageType[ValidSearchParams]
+      msg.params.fields.getOrElse(Seq()) should contain("repImageDplaItemId")
+    }
   }
 
   "id validator" should {
