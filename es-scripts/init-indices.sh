@@ -29,7 +29,7 @@ curl -s -X PUT "http://elasticsearch:9200/dpla_alias?include_type_name=true" -H 
       "char_filter": {
         "canonicalsort_char_filter": {
           "type": "pattern_replace",
-          "pattern": "[^a-z0-9]+|(?:\\bthe\\b|\\bof\\b|\\band\\b|\\ba\\b|\\ban\\b)",
+          "pattern": "^[^\\p{L}\\p{N}]*(?:the|an?)\\s+|[^\\p{L}\\p{N}]+",
           "replacement": "",
           "flags": "CASE_INSENSITIVE"
         },
@@ -83,6 +83,11 @@ curl -s -X PUT "http://elasticsearch:9200/dpla_alias?include_type_name=true" -H 
           "properties" : {
             "contributingInstitution": {
               "type": "keyword"
+            },
+            "sortTitle": {
+              "type": "keyword",
+              "normalizer": "canonicalsort",
+              "ignore_above": 1024
             }
           }
         },

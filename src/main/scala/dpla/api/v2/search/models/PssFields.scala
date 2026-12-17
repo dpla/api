@@ -209,6 +209,18 @@ trait PssFields extends FieldDefinitions {
       elasticSearchDefault = "hasPart.disambiguatingDescription",
       elasticSearchNotAnalyzed = None
     ),
+    // The DPLA item a source was made from. Indexed as a keyword, so a
+    // search on it matches the whole ID: /v2/pss/sets?hasPart.dplaItemId=<id>
+    // finds the sets that use an item.
+    DataField(
+      name = "hasPart.dplaItemId",
+      fieldType = TextField,
+      searchable = true,
+      facetable = false,
+      sortable = false,
+      elasticSearchDefault = "hasPart.dplaItemId",
+      elasticSearchNotAnalyzed = Some("hasPart.dplaItemId")
+    ),
     DataField(
       name = "hasPart.hasPart",
       fieldType = WildcardField,
@@ -342,6 +354,17 @@ trait PssFields extends FieldDefinitions {
       facetable = false,
       sortable = false,
       elasticSearchDefault = "repImageUrl",
+      elasticSearchNotAnalyzed = None
+    ),
+    // The DPLA item a set's hero image shows: the set-level counterpart of
+    // a source's hasPart.dplaItemId.
+    DataField(
+      name = "repImageDplaItemId",
+      fieldType = TextField,
+      searchable = false,
+      facetable = false,
+      sortable = false,
+      elasticSearchDefault = "repImageDplaItemId",
       elasticSearchNotAnalyzed = None
     ),
     DataField(

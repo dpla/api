@@ -67,11 +67,13 @@ object PssParamValidator extends ParamValidator with PssFields {
     }
   }
 
+  // Fields returned when listing sets (no id given)
   val allSetsFields: Seq[String] = Seq(
     "@context",
     "@id",
     "@type",
     "about",
+    "author",
     "dateCreated",
     "name",
     "repImageUrl",
@@ -98,6 +100,7 @@ object PssParamValidator extends ParamValidator with PssFields {
     "hasPart.@type",
     "hasPart.author",
     "hasPart.disambiguatingDescription",
+    "hasPart.dplaItemId",
     "hasPart.hasPart",
     "hasPart.mainEntity.@type",
     "hasPart.name",
@@ -111,6 +114,7 @@ object PssParamValidator extends ParamValidator with PssFields {
     "name",
     "publisher",
     "repImageUrl",
+    "repImageDplaItemId",
     "thumbnailUrl",
     "typicalAgeRange"
   )

@@ -17,6 +17,7 @@ import dpla.api.v2.search.ElasticSearchResponseHandler.{
   ProcessElasticSearchResponse
 }
 import dpla.api.v2.search.SearchProtocol._
+import dpla.api.v2.search.models.HiddenSourceFields
 import dpla.api.v2.search.paramValidators.{
   FetchParams,
   RandomParams,
@@ -283,7 +284,7 @@ object ElasticSearchClient {
       implicit val ec: ExecutionContext = system.executionContext
 
       // Make an HTTP request to elastic search.
-      val fetchUri = s"$endpoint/_doc/$id"
+      val fetchUri = s"$endpoint/_doc/$id?_source_excludes=${HiddenSourceFields.fields.mkString(",")}"
       val futureResp: Future[HttpResponse] = withConcurrencyLimit {
         breaker.withCircuitBreaker { Http().singleRequest(HttpRequest(uri = fetchUri)) }
       }

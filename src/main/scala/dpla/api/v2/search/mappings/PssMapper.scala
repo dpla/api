@@ -41,6 +41,7 @@ final case class PssSet(
                          name: Option[String],
                          publisher: Option[JsValue],
                          repImageUrl: Option[String],
+                         repImageDplaItemId: Option[String],
                          thumbnailUrl: Option[String],
                          typicalAgeRange: Option[String]
                  ) extends MappedResponse
@@ -55,6 +56,9 @@ final case class PssPart(
                           dateCreated: Option[String],
                           dateModified: Option[String],
                           disambiguatingDescription: Option[String],
+                          // None: never recorded. Some(None): stored as null,
+                          // meaning the source has no DPLA item.
+                          dplaItemId: Option[Option[String]],
                           hasPart: Seq[JsValue],
                           isPartOf: Option[JsValue],
                           isRelatedTo: Seq[JsValue],

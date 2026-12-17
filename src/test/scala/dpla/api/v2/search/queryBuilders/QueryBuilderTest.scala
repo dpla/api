@@ -209,6 +209,11 @@ class QueryBuilderTest extends AnyWordSpec with Matchers
       val traversed = readString(multiFetchQuery, "sort", "id", "order")
       assert(traversed == expected)
     }
+
+    "exclude admin" in {
+      val traversed = readStringArray(multiFetchQuery, "_source", "excludes")
+      traversed should contain only "admin"
+    }
   }
 
   "random query builder" should {
@@ -229,6 +234,11 @@ class QueryBuilderTest extends AnyWordSpec with Matchers
       val expected = Some(1)
       val traversed = readInt(randomQuery, "size")
       assert(traversed == expected)
+    }
+
+    "exclude admin" in {
+      val traversed = readStringArray(randomQuery, "_source", "excludes")
+      traversed should contain only "admin"
     }
 
     "specify filter" in {
@@ -723,10 +733,38 @@ class QueryBuilderTest extends AnyWordSpec with Matchers
       val expected = Some("desc")
       val sortArray = readObjectArray(detailQuery, "sort")
       val score = sortArray
-        .flatMap(obj => readObject(obj, "sourceResource.title.not_analyzed"))
+        .flatMap(obj => readObject(obj, "admin.sortTitle"))
         .head
       val traversed = readString(score, "order")
       assert(traversed == expected)
+    }
+
+    "sort titles on admin.sortTitle first, then title.not_analyzed as fallback" in {
+      val sortArray = readObjectArray(detailQuery, "sort")
+      sortArray.size shouldBe 2
+      readObject(sortArray.head, "admin.sortTitle") should not be None
+      val fallback = readObject(sortArray(1), "sourceResource.title.not_analyzed")
+      fallback should not be None
+      readString(fallback.get, "order") shouldBe Some("desc")
+      readString(fallback.get, "unmapped_type") shouldBe None
+    }
+
+    "keep _score and _doc as the last tie-breakers when sorting titles" in {
+      readStringArray(detailQuery, "sort") shouldBe Seq("_score", "_doc")
+    }
+
+    "set unmapped_type on admin.sortTitle so an older index still works" in {
+      val sortArray = readObjectArray(detailQuery, "sort")
+      val title = sortArray.flatMap(obj => readObject(obj, "admin.sortTitle")).head
+      readString(title, "unmapped_type") shouldBe Some("keyword")
+    }
+
+    "sort other fields on their not-analyzed field, without unmapped_type" in {
+      val params = minSearchParams.copy(sortBy = Some("dataProvider.name"))
+      val sortArray = readObjectArray(getJsSearchQuery(params), "sort")
+      val field = sortArray.flatMap(obj => readObject(obj, "dataProvider.name.not_analyzed")).head
+      readString(field, "order") shouldBe Some("asc")
+      readString(field, "unmapped_type") shouldBe None
     }
   }
 
@@ -765,8 +803,13 @@ class QueryBuilderTest extends AnyWordSpec with Matchers
   "fields retrieval query builder" should {
     "retrieve all fields by default" in {
       val expected = "*"
-      val traversed = readStringArray(minQuery, "_source")
+      val traversed = readStringArray(minQuery, "_source", "includes")
       traversed should contain only expected
+    }
+
+    "exclude admin by default" in {
+      val traversed = readStringArray(minQuery, "_source", "excludes")
+      traversed should contain only "admin"
     }
 
     "specify fields to retrieve" in {

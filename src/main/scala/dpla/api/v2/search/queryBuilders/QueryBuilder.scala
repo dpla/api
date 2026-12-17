@@ -3,7 +3,7 @@ package dpla.api.v2.search.queryBuilders
 import akka.actor.typed.scaladsl.Behaviors
 import akka.actor.typed.{ActorRef, Behavior}
 import dpla.api.v2.search.SearchProtocol._
-import dpla.api.v2.search.models.FieldDefinitions
+import dpla.api.v2.search.models.{FieldDefinitions, HiddenSourceFields}
 import dpla.api.v2.search.paramValidators._
 import spray.json._
 
@@ -55,7 +55,8 @@ trait QueryBuilder extends FieldDefinitions with DefaultJsonProtocol {
         "id" -> JsObject(
           "order" -> "asc".toJson
         )
-      )
+      ),
+      "_source" -> hiddenSourceExcludes
     ).toJson
 
   def composeRandomQuery(params: RandomParams): JsValue = {
@@ -84,6 +85,7 @@ trait QueryBuilder extends FieldDefinitions with DefaultJsonProtocol {
         "function_score" -> functionScore
       ),
       "size" -> 1.toJson,
+      "_source" -> hiddenSourceExcludes
     ).toJson
   }
 
@@ -421,16 +423,22 @@ trait QueryBuilder extends FieldDefinitions with DefaultJsonProtocol {
           }
         } else {
           // Regular sort
-          getElasticSearchNotAnalyzed(field) match {
+          getElasticSearchSortField(field) match {
             case Some(esField) =>
+              val order = "order" -> params.sortOrder.toJson
+              val fieldSorts: Seq[JsValue] =
+                if (hasDedicatedSortField(field))
+                  // A dedicated sort field may be missing from an index built
+                  // before it was added: unmapped_type keeps the query from
+                  // failing, and the not-analyzed field after it then decides
+                  // the order (and breaks ties once the field exists).
+                  Seq(
+                    JsObject(esField -> JsObject(order, "unmapped_type" -> "keyword".toJson))
+                  ) ++ getElasticSearchNotAnalyzed(field).map(na => JsObject(na -> JsObject(order)))
+                else
+                  Seq(JsObject(esField -> JsObject(order)))
               JsArray(
-                JsObject(
-                  esField -> JsObject(
-                    "order" -> params.sortOrder.toJson
-                  )
-                ),
-                "_score".toJson,
-                "_doc".toJson
+                (fieldSorts ++ Seq("_score".toJson, "_doc".toJson)).toVector
               )
             // No ElasticSearch mapping for this field
             case None => defaultSort
@@ -448,7 +456,13 @@ trait QueryBuilder extends FieldDefinitions with DefaultJsonProtocol {
   private def fieldRetrieval(fields: Option[Seq[String]]): JsValue = {
     fields match {
       case Some(f) => f.map(getElasticSearchField).toJson
-      case None => Seq("*").toJson
+      case None => JsObject(
+        "includes" -> Seq("*").toJson,
+        "excludes" -> HiddenSourceFields.fields.toJson
+      )
     }
   }
+
+  private val hiddenSourceExcludes: JsObject =
+    JsObject("excludes" -> HiddenSourceFields.fields.toJson)
 }
